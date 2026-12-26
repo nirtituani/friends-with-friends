@@ -1,0 +1,28 @@
+# Every pull request that touches the site gets its own temporary preview URL, posted as a comment.
+# The preview uses the real database. Database rules are never deployed from here.
+name: Preview
+on:
+  pull_request:
+    paths: ['friends-with-friends-site/**', '.github/workflows/preview.yml']
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    # Pull requests from forks cannot use the deploy key.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: FirebaseExtended/action-hosting-deploy@0cbcac4740c2bfb00d632f0b863b57713124eb5a # v0.9.0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FRIENDS_WITH_FRIENDS_E1649 }}
+          projectId: friends-with-friends-e1649
+          entryPoint: friends-with-friends-site
+          expires: 7d

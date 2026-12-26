@@ -6,6 +6,8 @@ An unofficial Friends quiz for groups of 2 to 8. Live at https://friends-with-fr
 - `friends-quiz/`: the earlier Claude artifact version
 - `working-files/`: question lists and the scripts used to check them
 
-To publish, run this from `friends-with-friends-site/`:
+Pull requests that change the site get a preview URL, and merging to `main` publishes the page to the live site (see `.github/workflows/`). Database rules are not published automatically.
+
+To publish everything by hand, including the rules, run this from `friends-with-friends-site/`:
 
     npx firebase-tools deploy --only hosting,firestore:rules --project friends-with-friends-e1649
