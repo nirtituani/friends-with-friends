@@ -1,0 +1,15 @@
+# Downloaded show scripts and anything containing their text (copyrighted)
+working-files/dl/
+working-files/parsed.json
+working-files/*.out
+
+# Test copies and old backups
+working-files/test-*.html
+working-files/backup/
+
+# Local caches
+.firebase/
+node_modules/
+.DS_Store
+*.log
+.env*

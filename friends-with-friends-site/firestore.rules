@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only players signed in with Google may write anything.
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function isInt(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+    function validChallenge(ch) {
+      return ch in ['0', '1', '2', '3', '4', 'q1', 'q2', 'q3', 'q4', 'q5', 'i1', 'i2', 'i3', 'i4', 'i5', 'f1', 'f2', 'f3', 'f4', 'f5', 'w1', 'w2', 'w3', 'w4', 'w5'];
+    }
+    // Record ids are uid_GROUP_challenge_question, so each question can be saved only once per player.
+    function keyOf(d) {
+      return d.uid + '_' + d.code + '_' + d.ch + '_' + string(d.i);
+    }
+
+    // One profile per player: nickname, the groups they joined and each group's settings.
+    match /players/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['codes', 'g', 'nick'])
+        && request.resource.data.codes is list
+        && request.resource.data.codes.size() <= 40
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() <= 24;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Written when a question appears, stamped with the server's clock. Never changed afterwards.
+    match /opens/{id} {
+      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'code', 'ch', 'i', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.code is string && request.resource.data.code.size() == 6
+        && validChallenge(request.resource.data.ch)
+        && isInt(request.resource.data.i, 0, 9)
+        && request.resource.data.at == request.time
+        && id == keyOf(request.resource.data);
+    }
+
+    // One locked record per answer. Points are checked against the server's clock:
+    // at most 250, and 5 fewer for every second since the question appeared.
+    match /answers/{id} {
+      allow read: if request.auth != null;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'code', 'ch', 'i', 'k', 'ok', 'ms', 'pts'])
+        && request.resource.data.uid == request.auth.uid
+        && validChallenge(request.resource.data.ch)
+        && isInt(request.resource.data.i, 0, 9)
+        && isInt(request.resource.data.k, -1, 5)
+        && request.resource.data.ok is bool
+        && isInt(request.resource.data.ms, 0, 30000)
+        && isInt(request.resource.data.pts, 0, 250)
+        && id == keyOf(request.resource.data)
+        && exists(/databases/$(database)/documents/opens/$(id))
+        && (request.resource.data.pts == 0 || (
+              request.resource.data.ok == true
+              && request.resource.data.pts >= 100
+              && request.time.toMillis() - get(/databases/$(database)/documents/opens/$(id)).data.at.toMillis() <= 33000
+              && request.resource.data.pts * 200 <= 51000 - (request.time.toMillis() - get(/databases/$(database)/documents/opens/$(id)).data.at.toMillis())
+           ));
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

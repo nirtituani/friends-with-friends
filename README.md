@@ -1,0 +1,11 @@
+# Friends with Friends
+
+An unofficial Friends quiz for groups of 2 to 8. Live at https://friends-with-friends-e1649.web.app
+
+- `friends-with-friends-site/`: the live game (page, Firebase settings, database rules)
+- `friends-quiz/`: the earlier Claude artifact version
+- `working-files/`: question lists and the scripts used to check them
+
+To publish, run this from `friends-with-friends-site/`:
+
+    npx firebase-tools deploy --only hosting,firestore:rules --project friends-with-friends-e1649

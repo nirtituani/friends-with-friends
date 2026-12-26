@@ -1,0 +1,50 @@
+1|Joey can afford only one encyclopedia book, so he picks the letter ___|V|A;J;S|4.03|stick with the V
+1|Joey's robot co-star in his detective show is named after a food: ___|C.H.E.E.S.E.|P.I.Z.Z.A.;S.O.D.A.;H.A.M.|6.20|Mac and C
+1|Joey is scolded on the subway wall: his face is on a health poster about ___|VD|smoking;hair loss;the flu|1.09|V\.?D
+1|Marcel ends up in the hospital after he swallows a ___|Scrabble tile|coffee bean;ring;button|1.17|Scrabble tile
+1|To be forgiven for kissing Kathy, Chandler spends Thanksgiving inside a ___|box|closet;freezer;bathtub|4.08|\bbox\b
+1|Ross's Halloween costume "Spudnik" mixes a Russian satellite with a ___|potato|carrot;doughnut;pumpkin|8.06|I'm a potato
+1|Ross learns that Phoebe never had her own ___, so he buys her one|bike|doll;bed;guitar|7.09|never had a bike
+1|Ross tells his friends about a state of total awareness. He calls it ___|unagi|sashimi;karma;origami|6.17|total awareness
+1|Phoebe's grandmother's secret cookie recipe turns out to come from ___|a bag of chocolate chips|a French bakery;a magazine;a TV show|7.03|Tollhouse
+1|Rachel, sent to pick a dessert recipe, adds a layer of beef to her ___|trifle|cheesecake;pumpkin pie;brownies|6.09|beef sauteed
+2|Ross has an allergic reaction because Monica's pie contained ___|kiwi|lobster;peanuts;mango|2.06|kiwi lime
+2|Joey needs a new stage name. Chandler suggests one, and Joey likes it: Joe ___|Stalin|Lenin;Napoleon;Castro|1.21|Joe Stalin
+2|Joey finally gets into an Al Pacino movie. His part is Pacino's ___|butt|hand;voice;foot|1.06|butt double
+2|Ross sells cookies door to door so an injured girl can go to ___|space camp|Disneyland;Paris;ballet school|3.10|space camp
+2|Over Thanksgiving, Chandler finally admits that he hates ___|dogs|pie;football;parades|7.08|I hate dogs
+2|While catering, Monica loses a fake blue fingernail inside a ___|quiche|salad;wedding cake;soup|4.03|fingernail in one
+2|As a boy, Ross drew his own comic book. It was called ___|Science Boy|Dino Man;Captain Fossil;Rocket Ross|9.15|Science Boy
+2|Joey loses his department store customers to a cowboy who sprays a cologne called ___|Hombre|Rodeo;Sheriff;Macho|2.02|call him the Hombre
+2|Joey tells Rachel she can move anything she likes, except his chair. Its name is ___|Rosita|Carmen;Estelle;Lola|7.13|Rosita does not move
+2|After he is robbed at home, Joey is offered a trade for his entertainment center: a ___|canoe|motorbike;trampoline;pinball machine|4.02|got a canoe
+3|A soda company pays Phoebe $7,000 because in her can she found a ___|thumb|tooth;mouse;ring|1.03|for the thumb
+3|When the bank keeps giving Phoebe money by mistake, it also sends her a ___|football phone|toaster;fruit basket;radio|1.03|football phone
+3|Phoebe's brother Frank shyly explains his hobby. He likes to ___ things|melt|bury;paint;collect|3.05|like to melt stuff
+3|Nora Bing's new book, the one she promotes on TV, is called Euphoria ___|Unbound|Forever;Returns;in Paris|1.11|Euphoria Unbound
+3|For his bath, Monica makes Chandler feel manly by adding a toy ___|Navy ship|submarine;shark;soldier|8.13|Navy ship
+3|To hand Joey money without hurting his pride, Chandler invents a game called ___|Cups|Dice;Jacks;Plates|6.06|play Cups
+3|Joey's character on Days of Our Lives dies by falling down ___|an elevator shaft|a staircase;a well;a cliff|2.18|elevator shaft
+3|In college, Ross and Chandler had a band with the name ___|Way, No Way|The Geller Five;Loud Museum;Night Class|10.11|Way.?/?,? ?No Way
+3|Ross had a childhood dog that he thought went to live on a farm. The dog's name was ___|Chi Chi|Rusty;LaPooh;Clunkers|1.03|didn't know Chi Chi
+3|Mark each towel carefully: Monica sorts her towels into exactly ___ categories|11|7;9;15|4.12|categories are there
+4|As a child, Phoebe had no dollhouse. All she had was a ___|barrel|shoebox;bucket;suitcase|3.20|I had a barrel
+4|To escape Janice, Chandler says he is moving to 15 ___ Road|Yemen|Oman;Cairo;Tripoli|4.15|15 Yemen
+4|Monica is hired to write recipes for a fake chocolate called ___|Mockolate|Fauxcoa;Chocnot;Cocoalite|2.08|Mockolate\.
+4|The company behind the fake chocolate also makes "Fishtachios". They're really made of ___|fish bits|seaweed;shrimp shells;soy|2.08|reconstituted fish
+4|In a TV advert, Joey plays a man who can't open a milk carton. The product is the ___|Milk Master 2000|Easy Pour 3000;Carton King;Dairy Genie|3.04|Milk Master
+4|Joey's Japanese commercial... Phoebe falls for a hair remover on TV called ___|Waxine|Smoothline;Peel-Eaze;Silkette|3.16|Waxine girl
+4|Ross's pager number, for when the baby comes, spells out 55-___|JIMBO|DADDY;ROSSG;DINOS|1.22|55-JIMBO
+4|Joey must learn an audition dance, but Ross's sandwich theory... Phoebe thinks something is wrong with the plane's left ___|phalange|flapper;propeller;gasket|10.17|left phalange
+4|When Rachel dates a man with a giant crush on himself... Chandler's office worries about a yearly number called the ___|WENUS|ANUS;TUSH;PINUS|1.15|the WENUS
+4|Rachel hides from Phoebe that her new "antique" table came from Pottery Barn. It's ___ table|an apothecary|a poker;a sewing;a chess|6.11|apothecary table
+5|Monica drinks so she can enjoy Fun Bobby's sober stories about ___|shoelaches|parking;stamps;soup|2.10|shoelaces
+5|As a girl with a toy oven, Monica opened a pretend shop called Easy Monica's ___|Bakery|Diner;Bistro;Kitchen|3.21|Easy Monica's
+5|Joey swaps his Pop-Tart... Phoebe's first song request in Central Perk earned her 25 cents and a ___|condom|button;gum wrapper;bus ticket|2.06|25 cents
+5|At Barry and Rachel's cancelled wedding, the gift she stared at was a Limoges ___|gravy boat|teapot;sugar bowl;vase|1.01|gravy boat
+5|Ross's big paper last year was about the flow rate of ___|sediment|lava;glaciers;rivers|6.04|sediment flow rate
+5|Monica plans a revenge appetizer if Ross won't help her cook: "pigs in ___"|Ross|a tuxedo;trouble;Geller|2.11|pigs in Ross
+5|Joey says he has to eat everything because his fridge broke. That includes cold cuts, ice cream and ___|limes|raw eggs;mustard;onions|6.19|limes
+5|When Marcel ... Ross blames kiwi, and Monica remembers he's allergic to lobster, too, and ___|peanuts|strawberries;eggs;walnuts|2.06|lobster and peanuts
+5|Ross says his hair gel... Rachel offers to buy laundry detergent with an easy-pour ___|spout|lid;handle;bag|1.06|easy-pour
+5|Rachel's father owns... On the fifth floor, Chandler buys Joey a very flashy ___|bracelet|watch;ring;necklace|2.14|so wearin' that bracelet
