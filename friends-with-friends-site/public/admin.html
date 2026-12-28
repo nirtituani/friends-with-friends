@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Friends with Friends · Admin</title>
+<style>
+/* Private stats page for the game's owner. Not linked from the game. */
+:root{--bg1:#3b2566;--bg2:#553a8f;--cream:#fdf6e3;--yel:#f5c518;--ink:#2a1a4a;--soft:#9a8fb8;--line:#e8def8;--acc:#ff8c1a;--ok:#2f9e5b;--bad:#d8402f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed var(--bg2);color:#fff;font:15px/1.45 Nunito,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1000px;margin:0 auto;padding:20px max(14px,4vw) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+h1{font-size:24px;margin:0}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--cream);color:var(--ink);border:2px solid var(--yel);border-radius:16px;padding:16px}
+.card+.card{margin-top:14px}
+.muted{color:var(--soft)}
+.small{font-size:13px}
+.err{color:var(--bad);font-weight:700}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 16px;font-weight:800;background:var(--acc);color:var(--ink)}
+button.ghost{background:rgba(255,255,255,.15);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;color:var(--soft);font-weight:700}
+.stat em{display:block;font-style:normal;font-size:12px;color:var(--soft)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+td.num,th.num{text-align:right}
+tr.fresh td{background:#fff8d6}
+.new{display:inline-block;background:var(--yel);color:var(--ink);font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--soft)}
+.note{background:#fff1e6;border:1px solid #f3c9a3;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Friends with Friends · Admin</h1><div id="tools"></div></header>
+  <div id="app"><div class="card">Loading…</div></div>
+</div>
+<script type="module">
+import CFG from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// Who may see this page: SHA-256 of the owner's Google email, lowercase.
+// The same value is in firestore.rules (isAdmin), which is what actually protects the data.
+const ADMIN_EMAIL_SHA256 = ['0eb599f6e54acbb6d41ba9e8f2aaaf4ad8cbee6507a4cad116199cfa6e0d7d80'];
+const QN = 10, DAY = 864e5;
+
+const app = initializeApp(CFG), auth = getAuth(app), fs = initializeFirestore(app, { experimentalForceLongPolling: true });
+const $ = s => document.querySelector(s), view = $('#app'), tools = $('#tools');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const when = ms => ms ? new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–';
+const ago = ms => { if (!ms) return '–'; const m = Math.round((Date.now() - ms) / 6e4); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 48) return h + ' h ago'; return Math.round(h / 24) + ' days ago'; };
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const tsMs = t => t && typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : 0);
+
+async function signIn() {
+  const p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return signInWithRedirect(auth, p); throw e; }
+  location.reload();
+}
+
+async function main() {
+  try { await getRedirectResult(auth); } catch (e) { console.error(e); }
+  await auth.authStateReady();
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) {
+    view.innerHTML = `<div class="card"><h2>Sign in</h2><p class="muted">This page is private.</p><button id="si">Sign in with Google</button><p class="err" id="e"></p></div>`;
+    $('#si').onclick = () => signIn().catch(e => { $('#e').textContent = 'Sign-in did not finish. ' + (e.code || ''); });
+    return;
+  }
+  tools.innerHTML = `<button class="ghost" id="so">Sign out</button>`;
+  $('#so').onclick = async () => { await signOut(auth); location.reload(); };
+  const ok = u.email && u.emailVerified && ADMIN_EMAIL_SHA256.includes(await sha256(u.email.toLowerCase()));
+  if (!ok) { view.innerHTML = `<div class="card"><h2>Not authorized</h2><p class="muted">This account cannot view this page.</p></div>`; return; }
+  tools.innerHTML = `<button class="ghost" id="rf">Refresh</button> <button class="ghost" id="so">Sign out</button>`;
+  $('#so').onclick = async () => { await signOut(auth); location.reload(); };
+  $('#rf').onclick = load;
+  await load();
+}
+
+async function load() {
+  view.innerHTML = `<div class="card">Loading…</div>`;
+  try {
+    const [pl, an] = await Promise.all([getDocs(collection(fs, 'players')), getDocs(collection(fs, 'answers'))]);
+    let op = null, opErr = '';
+    try { op = await getDocs(collection(fs, 'opens')); } catch (e) { console.error(e); opErr = e.code || 'error'; }
+    render(build(pl.docs.map(d => ({ id: d.id, ...d.data() })), an.docs.map(d => d.data()), op && op.docs.map(d => d.data())), opErr);
+  } catch (e) {
+    console.error(e);
+    view.innerHTML = `<div class="card"><p class="err">Could not load the stats (${esc(e.code || e.message)}).</p></div>`;
+  }
+}
+
+/* Groups are not stored on their own: each player's profile lists the groups they joined (players/{uid}.g[CODE]).
+   A group's creation time is the host's join time. Answers are locked records answers/{uid}_{CODE}_{challenge}_{n};
+   a challenge run is complete when all 10 answers exist. opens/{same id} holds the server time each question appeared,
+   so a run's completion time is when its 10th question appeared (the answer follows within 30 seconds). */
+function build(players, answers, opens) {
+  const G = new Map(), inGroup = new Set();
+  const grp = c => G.get(c) || G.set(c, { code: c, name: '', host: '', created: 0, firstJoin: 0, members: new Set(), runs: new Map(), last: 0 }).get(c);
+  for (const p of players) {
+    const g = p.g || {};
+    for (const c of Object.keys(g)) {
+      const e = g[c]; if (!e) continue;
+      const x = grp(c), at = Number(e.at) || 0;
+      x.members.add(p.id); inGroup.add(p.id);
+      if (at && (!x.firstJoin || at < x.firstJoin)) x.firstJoin = at;
+      if (at > x.last) x.last = at;
+      if (e.host) { x.host = e.nick || p.nick || ''; x.created = at; x.name = e.name || x.name; }
+      else if (!x.name) x.name = e.name || '';
+    }
+  }
+  for (const a of answers) {
+    if (!a || !a.code || typeof a.i !== 'number') continue;
+    const k = a.uid + '|' + a.ch, x = grp(a.code), r = x.runs.get(k) || x.runs.set(k, { n: new Set(), doneAt: 0 }).get(k);
+    r.n.add(a.i);
+  }
+  const active7 = new Set(), now = Date.now();
+  if (opens) for (const o of opens) {
+    if (!o || !o.code) continue;
+    const at = tsMs(o.at), x = grp(o.code);
+    if (at > x.last) x.last = at;
+    if (at && now - at < 7 * DAY) active7.add(o.uid);
+    if (o.i === QN - 1) { const r = x.runs.get(o.uid + '|' + o.ch); if (r) r.doneAt = at; }
+  }
+  const groups = [...G.values()].map(x => {
+    const runs = [...x.runs.values()];
+    return { ...x, created: x.created || x.firstJoin, players: x.members.size, played: runs.length, completed: runs.filter(r => r.n.size >= QN).length, doneTimes: runs.filter(r => r.n.size >= QN).map(r => r.doneAt) };
+  }).filter(x => x.players).sort((a, b) => b.created - a.created);
+  const within = (ms, d) => ms && now - ms < d * DAY;
+  const done = groups.flatMap(g => g.doneTimes);
+  return {
+    groups, timed: !!opens,
+    totalGroups: groups.length,
+    players: inGroup.size, profiles: players.length,
+    new1: groups.filter(g => within(g.created, 1)).length, new7: groups.filter(g => within(g.created, 7)).length,
+    doneAll: done.length, done1: done.filter(t => within(t, 1)).length, done7: done.filter(t => within(t, 7)).length,
+    active7: active7.size
+  };
+}
+
+function render(s, opErr) {
+  const na = s.timed ? null : '–';
+  const stat = (v, label, sub) => `<div class="stat"><b>${v}</b><span>${label}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  view.innerHTML = `
+  <div class="card">
+    ${s.timed ? '' : `<p class="note">Play times are not available yet (${esc(opErr)}): the database rules that let this page read them have not been published. Counts that need times show –.</p>`}
+    <div class="stats">
+      ${stat(fmt(s.totalGroups), 'Groups')}
+      ${stat(fmt(s.players), 'Players in groups', `unique · ${fmt(s.profiles)} signed-in profiles`)}
+      ${stat(fmt(s.new1), 'New groups · 24 h')}
+      ${stat(fmt(s.new7), 'New groups · 7 days')}
+      ${stat(na ?? fmt(s.done1), 'Challenges completed · 24 h')}
+      ${stat(na ?? fmt(s.done7), 'Challenges completed · 7 days', `${fmt(s.doneAll)} all time`)}
+      ${stat(na ?? fmt(s.active7), 'Players active · 7 days')}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Groups, newest first</h2>
+    ${s.groups.length ? `<div class="tw"><table>
+      <thead><tr><th>Group</th><th>Created</th><th>Host</th><th class="num">Players</th><th class="num">Played / completed</th><th>Last activity</th></tr></thead>
+      <tbody>${s.groups.map(g => { const fresh = g.created && Date.now() - g.created < DAY; return `<tr class="${fresh ? 'fresh' : ''}">
+        <td><b>${esc(g.name || '(no name)')}</b>${fresh ? '<span class="new">New</span>' : ''}<br><span class="code">${esc(g.code)}</span></td>
+        <td>${when(g.created)}</td>
+        <td>${esc(g.host || '–')}</td>
+        <td class="num">${fmt(g.players)}</td>
+        <td class="num">${fmt(g.played)} / ${fmt(g.completed)}</td>
+        <td title="${esc(when(g.last))}">${ago(g.last)}</td></tr>`; }).join('')}</tbody>
+    </table></div>
+    <p class="muted small">Played / completed counts player runs: one player playing one challenge. A run is completed when all ${QN} questions are answered. Practice is not stored, so it is not counted here.</p>` : '<p class="muted">No groups yet.</p>'}
+  </div>
+  <p class="small" style="color:rgba(255,255,255,.7)">Loaded ${when(Date.now())} · signed in as ${esc(auth.currentUser.email)} · user ID <span class="code" style="color:inherit">${esc(auth.currentUser.uid)}</span></p>`;
+}
+
+main().catch(e => { console.error(e); view.innerHTML = `<div class="card"><p class="err">Something went wrong (${esc(e.code || e.message)}).</p></div>`; });
+</script>
+</body>
+</html>

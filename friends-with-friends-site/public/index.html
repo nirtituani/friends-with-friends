@@ -223,6 +223,8 @@ dialog::backdrop{background:rgba(30,15,60,.55)}
 </dialog>
 <script>
 /* Firebase bridge: gives the game the same small API it used on Claude: use('db'), use('user'), use('auth'). */
+/* Analytics: events wait in a queue until Firebase Analytics loads; if it never loads (blocked, unsupported), they are dropped. */
+window.track = (n, p) => { (window.__tq = window.__tq || []).push([n, p]); };
 (() => { let done; const ready = new Promise(r => done = r); window.__fbReady = done; window.claude = { use: n => ready.then(api => (api && api[n]) || null) }; setTimeout(() => done(null), 15000); })();
 </script>
 <script type="module">
@@ -232,6 +234,12 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRe
 import { initializeFirestore, doc, getDoc, setDoc, collection, query, where, getDocs, getDocsFromServer, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 try {
   const app = initializeApp(CFG), auth = getAuth(app), fs = initializeFirestore(app, { experimentalForceLongPolling: true }), provider = new GoogleAuthProvider();
+  // Loaded on its own so a blocked or failing Analytics never stops the game.
+  import('https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js').then(async m => {
+    if (!(await m.isSupported())) return;
+    const an = m.getAnalytics(app), send = (n, p) => { try { m.logEvent(an, n, p || {}); } catch (e) { console.error(e); } };
+    (window.__tq || []).forEach(([n, p]) => send(n, p)); window.__tq = []; window.track = send;
+  }).catch(e => console.error(e));
   try { await getRedirectResult(auth); } catch (e) { console.error(e); }
   await auth.authStateReady();
   const u = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser : null;
@@ -419,7 +427,7 @@ function renderHome() {
     try { for (let i = 0; i < 4; i++) { const qs = await groupQuery(c).get(); if (!qs.docs.length) break; c = newCode(); } } catch (e) {}
     G.me.nick = nick; G.me.codes.push(c);
     G.me.g[c] = { name, seed: c + ':' + Date.now().toString(36), host: true, nick, at: Date.now(), rel: ['0', 'q1', 'i1'] };
-    await persist(); openGroup(c);
+    await persist(); track('group_created'); openGroup(c);
   };
   $('#join').onclick = async () => {
     const nick = nickOk(); if (!nick) return;
@@ -435,7 +443,7 @@ function renderHome() {
       if (list.length >= MAXP) { $('#herr').textContent = 'That group already has 8 players.'; $('#join').disabled = false; return; }
       G.me.nick = nick; G.me.codes.push(c);
       G.me.g[c] = { name: host.g.name, seed: host.g.seed, host: false, nick, at: Date.now() };
-      await persist(); G.prefill = ''; openGroup(c);
+      await persist(); track('group_joined'); G.prefill = ''; openGroup(c);
     } catch (e) { console.error(e); $('#herr').textContent = 'Could not reach the group. Try again.'; $('#join').disabled = false; }
   };
   board.querySelectorAll('.gitem').forEach(b => b.onclick = () => openGroup(b.dataset.c));
@@ -518,6 +526,7 @@ async function startRound(id) {
   const P = { id, ch, qs: challengeQs(g.seed, ch), r: { ans: r0.ans.slice(), done: r0.done }, t0: 0, tm: null, raf: null, revealed: false };
   G.play = P; G.view = 'play';
   const i = P.r.ans.length;
+  if (i === 0) track('challenge_started', { challenge: id, category: ch.cat, level: ch.lv });
   if (i < QN) {
     board.innerHTML = SKELETON;
     // Was this question already shown before (left or reloaded mid-question)? Then it counts as missed.
@@ -550,7 +559,7 @@ function choose(k) {
   const q = P.qs[P.r.ans.length], ok = k >= 0 && !!q.opts[k].right;
   const a = { k, ok, ms, pts: ptsFor(ok, ms) }, i = P.r.ans.length;
   P.r.ans.push(a);
-  if (P.r.ans.length >= QN) P.r.done = true;
+  if (P.r.ans.length >= QN) { P.r.done = true; const st = rStats(P.r); track('challenge_completed', { challenge: P.id, category: P.ch.cat, level: P.ch.lv, correct: st.correct, points: st.pts }); }
   renderPlay(); bg(saveAns(P, i, a));
 }
 function renderPlay() {
@@ -591,7 +600,7 @@ function renderRoundEnd() {
 const PR = { mode: store.mode === 'pairs' ? 'pairs' : 'match', seasons: store.seasons || [1,2,3,4,5,6,7,8,9,10], hard: !!store.hard, best: store.best || 0, bestPairs: store.bestPairs || 0 };
 let p = null;
 const pool = () => { const x = EP.filter(e => PR.seasons.includes(e.s)); return x.length >= 6 ? x : EP; };
-function newMatch() { p = { mode: 'match', i: 0, score: 0, streak: 0, res: [], qs: shuffle(pool()).slice(0, QN).map(makeQ) }; render(); }
+function newMatch() { track('practice_started', { mode: 'match' }); p = { mode: 'match', i: 0, score: 0, streak: 0, res: [], qs: shuffle(pool()).slice(0, QN).map(makeQ) }; render(); }
 function makeQ(ep) {
   const [a, b] = shuffle(ep.st);
   let others = pool().filter(e => e !== ep);
@@ -618,7 +627,7 @@ function renderMatch() {
   bindGear();
 }
 const COLS = ['#6b3fa0','#d9620c','#0e8584','#c2417a','#3f7d3a','#9a7300'];
-function newPairs() { const eps = shuffle(pool()).slice(0, 6); p = { mode: 'pairs', cards: shuffle(eps.flatMap((e, k) => shuffle(e.st).slice(0, 2).map(t => ({ t, e, k })))), sel: null, wrong: [], found: 0, moves: 0 }; render(); }
+function newPairs() { track('practice_started', { mode: 'pairs' }); const eps = shuffle(pool()).slice(0, 6); p = { mode: 'pairs', cards: shuffle(eps.flatMap((e, k) => shuffle(e.st).slice(0, 2).map(t => ({ t, e, k })))), sel: null, wrong: [], found: 0, moves: 0 }; render(); }
 function flip(i) {
   const c = p.cards[i]; if (c.done || p.wrong.length) return;
   if (p.sel === null || p.sel === i) { p.sel = p.sel === i ? null : i; return render(); }
