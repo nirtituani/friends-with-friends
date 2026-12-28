@@ -12,6 +12,20 @@ service cloud.firestore {
     function validChallenge(ch) {
       return ch in ['0', '1', '2', '3', '4', 'q1', 'q2', 'q3', 'q4', 'q5', 'i1', 'i2', 'i3', 'i4', 'i5', 'f1', 'f2', 'f3', 'f4', 'f5', 'w1', 'w2', 'w3', 'w4', 'w5'];
     }
+    // The game's owner may read every record for the private /admin stats page.
+    // The value is the SHA-256 of the owner's Google email (lowercase), so the address itself is not in the code.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() == '0eb599f6e54acbb6d41ba9e8f2aaaf4ad8cbee6507a4cad116199cfa6e0d7d80';
+    }
+    // The group codes in the signed-in player's own profile. Knowing a group's code is what lets a player join it,
+    // so a player first adds the code to their profile and can then read that group.
+    function myCodes() {
+      return exists(/databases/$(database)/documents/players/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/players/$(request.auth.uid)).data.codes
+        : [];
+    }
     // Record ids are uid_GROUP_challenge_question, so each question can be saved only once per player.
     function keyOf(d) {
       return d.uid + '_' + d.code + '_' + d.ch + '_' + string(d.i);
@@ -19,7 +33,9 @@ service cloud.firestore {
 
     // One profile per player: nickname, the groups they joined and each group's settings.
     match /players/{uid} {
-      allow read: if request.auth != null;
+      // A player sees their own profile and the profiles of people in a group they are in.
+      allow read: if isAdmin()
+        || (request.auth != null && (request.auth.uid == uid || resource == null || resource.data.codes.hasAny(myCodes())));
       allow create, update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['codes', 'g', 'nick'])
@@ -32,7 +48,7 @@ service cloud.firestore {
 
     // Written when a question appears, stamped with the server's clock. Never changed afterwards.
     match /opens/{id} {
-      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid', 'code', 'ch', 'i', 'at'])
         && request.resource.data.uid == request.auth.uid
@@ -46,7 +62,9 @@ service cloud.firestore {
     // One locked record per answer. Points are checked against the server's clock:
     // at most 250, and 5 fewer for every second since the question appeared.
     match /answers/{id} {
-      allow read: if request.auth != null;
+      // Answers are visible to the player who gave them and to the other players in that group.
+      allow read: if isAdmin()
+        || (request.auth != null && (resource == null || resource.data.uid == request.auth.uid || resource.data.code in myCodes()));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid', 'code', 'ch', 'i', 'k', 'ok', 'ms', 'pts'])
         && request.resource.data.uid == request.auth.uid
