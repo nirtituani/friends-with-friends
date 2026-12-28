@@ -253,11 +253,16 @@ try {
     })
   };
   const authApi = {
-    signIn: async () => {
-      try { await signInWithPopup(auth, provider); }
-      catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return signInWithRedirect(auth, provider); throw e; }
-      location.reload();
-    },
+    // The popup must open straight from the tap (no waiting first), or phones block it.
+    // Redirect sign-in only works when the page is on the sign-in domain itself; elsewhere (other domains, in-app
+    // browsers that block popups) it fails with "missing initial state", so the player is asked to open a real browser.
+    signIn: () => signInWithPopup(auth, provider).then(() => location.reload(), e => {
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+        if (location.hostname === CFG.authDomain) return signInWithRedirect(auth, provider);
+        const err = new Error('Open in a browser'); err.code = 'app/open-in-browser'; throw err;
+      }
+      throw e;
+    }),
     signOut: async () => { await signOut(auth); location.reload(); }
   };
   window.__fbReady({ db, auth: authApi, user: u ? { id: async () => u.uid, name: u.displayName || '' } : null });
@@ -374,7 +379,8 @@ async function boot() {
   const timer = setTimeout(() => { if (!G.ready) { G.err = 'The group game could not connect. Practice still works.'; render(); } }, 12000);
   try {
     const cl = window.claude;
-    const [db, user] = cl && cl.use ? await Promise.all([cl.use('db'), cl.use('user')]) : [null, null];
+    const [db, user, authApi] = cl && cl.use ? await Promise.all([cl.use('db'), cl.use('user'), cl.use('auth')]) : [null, null, null];
+    G.authApi = authApi;
     if (!db) { clearTimeout(timer); G.err = 'Could not connect to the game server. Check your internet connection and reload. Practice still works.'; return render(); }
     if (!user) { clearTimeout(timer); G.needLogin = true; G.prefill = (location.hash.match(/^#join-([A-Z0-9]{6})$/) || [])[1] || ''; if (G.prefill) tab = 'group'; return render(); }
     G.who = user.name || '';
@@ -398,7 +404,7 @@ function renderHome() {
     board.innerHTML = `<div class="sheet narrow center"><h2>Play with your friends</h2>
     <p class="muted" style="margin:0 0 14px">${G.prefill ? `<b style="color:var(--ink)">You've been invited to group ${esc(G.prefill)}.</b><br>Sign in to join.` : 'Sign in to make or join a group.'}</p>
     <button class="btn full" id="gsign">Sign in with Google</button><p class="err" id="herr" style="min-height:0">${esc(G.err)}</p></div>${fine('Only your Google user ID is stored; other players see just the nickname you pick. ' + PRIVACY)}`;
-    $('#gsign').onclick = async () => { $('#gsign').disabled = true; $('#herr').textContent = ''; try { const a = await AUTH(); await a.signIn(); } catch (e) { console.error(e); $('#herr').textContent = e && e.code === 'auth/popup-closed-by-user' ? 'The sign-in window was closed. Try again.' : 'Sign-in did not finish. Try again.' + (e && e.code ? ' (' + e.code + ')' : ''); $('#gsign').disabled = false; } };
+    $('#gsign').onclick = async () => { $('#gsign').disabled = true; $('#herr').textContent = ''; try { await (G.authApi ? G.authApi.signIn() : AUTH().then(a => a.signIn())); } catch (e) { console.error(e); $('#herr').textContent = e && e.code === 'app/open-in-browser' ? 'Sign-in cannot open inside this app. Open this page in Safari or Chrome and try again.' : e && e.code === 'auth/popup-closed-by-user' ? 'The sign-in window was closed. Try again.' : 'Sign-in did not finish. Try again.' + (e && e.code ? ' (' + e.code + ')' : ''); $('#gsign').disabled = false; } };
     return;
   }
   if (!G.ready) {

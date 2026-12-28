@@ -63,11 +63,16 @@ const ago = ms => { if (!ms) return '–'; const m = Math.round((Date.now() - ms
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const tsMs = t => t && typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : 0);
 
-async function signIn() {
+function signIn() {
+  // Popup straight from the tap; redirect only works on the sign-in domain itself (see index.html).
   const p = new GoogleAuthProvider();
-  try { await signInWithPopup(auth, p); }
-  catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) return signInWithRedirect(auth, p); throw e; }
-  location.reload();
+  return signInWithPopup(auth, p).then(() => location.reload(), e => {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+      if (location.hostname === CFG.authDomain) return signInWithRedirect(auth, p);
+      const err = new Error('Open in a browser'); err.code = 'app/open-in-browser'; throw err;
+    }
+    throw e;
+  });
 }
 
 async function main() {
@@ -76,7 +81,7 @@ async function main() {
   const u = auth.currentUser;
   if (!u || u.isAnonymous) {
     view.innerHTML = `<div class="card"><h2>Sign in</h2><p class="muted">This page is private.</p><button id="si">Sign in with Google</button><p class="err" id="e"></p></div>`;
-    $('#si').onclick = () => signIn().catch(e => { $('#e').textContent = 'Sign-in did not finish. ' + (e.code || ''); });
+    $('#si').onclick = () => signIn().catch(e => { $('#e').textContent = e.code === 'app/open-in-browser' ? 'Sign-in cannot open inside this app. Open this page in Safari or Chrome.' : 'Sign-in did not finish. ' + (e.code || ''); });
     return;
   }
   tools.innerHTML = `<button class="ghost" id="so">Sign out</button>`;
